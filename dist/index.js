@@ -9,25 +9,56 @@ const app = (0, express_1.default)();
 const port = 8080;
 app.use(express_1.default.static("./src/app"));
 app.use(middlewareLogResponses);
+app.use(express_1.default.json());
 app.use("/app", middlewareMetricsInc);
 app.use("/app", express_1.default.static("./src/app"));
-app.get("/metrics", (_req, res) => {
-    res.set("Content-Type", "text/plain");
-    res.set("charset", "utf-8");
-    res.send(`Hits: ${config_1.config.fileserverHits}`);
-});
-app.get("/reset", (_req, res) => {
-    config_1.config.fileserverHits = 0;
-    res.sendStatus(200);
-});
 app.listen(port, () => {
     console.log(`Server is running at http://localhost:${port}`);
 });
-app.get("/healthz", (_req, res) => {
+app.post("/admin/reset", (_req, res) => {
+    config_1.config.fileserverHits = 0;
+    res.sendStatus(200);
+});
+app.get("/admin/metrics", (_req, res) => {
+    res.set("Content-Type", "text/html");
+    res.set("charset", "utf-8");
+    res.send(`
+<html>
+  <body>
+    <h1>Welcome, Chirpy Admin</h1>
+    <p>Chirpy has been visited ${config_1.config.fileserverHits} times!</p>
+  </body>
+</html>
+`);
+});
+// ==== API ====
+app.post("/api/validate_chirp", (req, res) => {
+    const profaneWords = ["kerfuffle", "sharbert", "fornax"];
+    const params = req.body;
+    if (params.body.length > 140) {
+        res
+            .set("Content-Type", "application/json")
+            .status(400)
+            .send(JSON.stringify({ error: "Chirp is too long" }));
+    }
+    const cleanedBody = params.body
+        .split(" ")
+        .map((word) => profaneWords.includes(word.toLocaleLowerCase()) ? "****" : word)
+        .join(" ");
+    res
+        .set("Content-Type", "application/json")
+        .status(200)
+        .send(JSON.stringify({ cleanedBody }));
+});
+// ==== APP ====
+app.get("/api/healthz", (_req, res) => {
     res.set("Content-Type", "text/plain");
     res.set("charset", "utf-8");
     res.send("OK");
 });
+// =====================
+// ==== MIDDLEWARES ====
+// =====================
 function middlewareLogResponses(req, res, next) {
     res.on("finish", () => {
         const { statusCode } = res;
