@@ -18,3 +18,12 @@ export async function getChirpById(id: string) {
 	}
 	return results[0];
 }
+
+export async function deleteChirpById(id: string) {
+	const results = await db.delete(chirps).where(eq(chirps.id, id)).returning();
+	if (!results.length) {
+		return null;
+	}
+
+	return results[0];
+}

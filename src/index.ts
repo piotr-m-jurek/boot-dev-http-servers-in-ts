@@ -7,11 +7,13 @@ import { config } from "./config.js";
 import {
 	BadRequestError,
 	ForbiddenError,
+	NotFoundError,
 	UnauthorizedError,
 } from "./errors.js";
 import {
 	handlerCreateChirp,
 	handlerCreateUser,
+	handlerDeleteChirpById,
 	handlerGetAllChirps,
 	handlerGetChirpById,
 	handlerHealthz,
@@ -20,6 +22,7 @@ import {
 	handlerRefresh,
 	handlerReset,
 	handlerRevoke,
+	handleUpdateUser,
 } from "./handlers.js";
 
 const app = express();
@@ -58,16 +61,24 @@ app.post("/api/users", (req, res, next) =>
 	Promise.resolve(handlerCreateUser(req, res)).catch(next),
 );
 
+app.put("/api/users", (req, res, next) =>
+	Promise.resolve(handleUpdateUser(req, res)).catch(next),
+);
+
 app.get("/api/chirps", (req, res, next) =>
 	Promise.resolve(handlerGetAllChirps(req, res)).catch(next),
+);
+
+app.post("/api/chirps", (req, res, next) =>
+	Promise.resolve(handlerCreateChirp(req, res)).catch(next),
 );
 
 app.get("/api/chirps/:chirpId", (req, res, next) =>
 	Promise.resolve(handlerGetChirpById(req, res)).catch(next),
 );
 
-app.post("/api/chirps", (req, res, next) =>
-	Promise.resolve(handlerCreateChirp(req, res)).catch(next),
+app.delete("/api/chirps/:chirpId", (req, res, next) =>
+	Promise.resolve(handlerDeleteChirpById(req, res)).catch(next),
 );
 
 // =============
@@ -122,6 +133,8 @@ function errorHandler(
 		res.status(401).json({ error: err.message });
 	} else if (err instanceof ForbiddenError) {
 		res.status(403).json({ error: err.message });
+	} else if (err instanceof NotFoundError) {
+		res.status(404).json({ error: err.message });
 	} else {
 		console.error("Uh oh, spaghetti-o", err);
 		res.status(500).json({ error: "Something went wrong on our end" });

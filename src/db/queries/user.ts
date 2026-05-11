@@ -1,9 +1,5 @@
 import { eq } from "drizzle-orm";
-import {
-	type NewUser,
-	type RefreshToken,
-	users,
-} from "../../schema.js";
+import { type NewUser, type RefreshToken, users } from "../../schema.js";
 import { db } from "../index.js";
 
 export async function createUser(user: NewUser) {
@@ -13,6 +9,23 @@ export async function createUser(user: NewUser) {
 		.onConflictDoNothing()
 		.returning();
 	return result;
+}
+
+export async function updateUser(
+	userId: string,
+	payload: Partial<Pick<NewUser, "email" | "hashedPassword">>,
+) {
+	const results = await db
+		.update(users)
+		.set({ email: payload.email, hashedPassword: payload.hashedPassword })
+		.where(eq(users.id, userId))
+		.returning();
+
+	if (!results.length) {
+		return null;
+	}
+
+	return results[0];
 }
 
 export async function deleteUsers() {

@@ -8,7 +8,12 @@ import {
 	validateJWT,
 } from "./auth.js";
 import { config } from "./config.js";
-import { createChirp, getAllChirps, getChirpById } from "./db/queries/chirp.js";
+import {
+	createChirp,
+	deleteChirpById,
+	getAllChirps,
+	getChirpById,
+} from "./db/queries/chirp.js";
 import {
 	createRefreshToken,
 	getRefreshToken,
@@ -19,6 +24,7 @@ import {
 	deleteUsers,
 	getUserByEmail,
 	getUserFromRefreshToken,
+	updateUser,
 } from "./db/queries/user.js";
 import {
 	BadRequestError,
@@ -124,9 +130,41 @@ export async function handlerCreateUser(req: Request, res: Response) {
 	} satisfies SafeCreateUserResponse);
 }
 
+export async function handleUpdateUser(req: Request, res: Response) {
+	const params: { email?: string; password?: string } = req.body;
+
+	const token = getBearerToken(req);
+
+	const payload = {
+		...(params.email && { email: params.email }),
+		...(params.password && { password: await hashPassword(params.password) }),
+	};
+
+	const userId = await Promise.try(() =>
+		validateJWT(token, config.authToken),
+	).catch(() => {
+		throw new UnauthorizedError("Token validation failed");
+	});
+
+	const user = await updateUser(userId, payload);
+	if (!user) {
+		throw new Error(
+			"This should not happen. DB doesn't have the user to update, but had the access token",
+		);
+	}
+
+	res.status(200).send({
+		email: user.email,
+		id: user.id,
+		createdAt: user.createdAt,
+		updatedAt: user.updatedAt,
+	} satisfies SafeCreateUserResponse);
+}
+
 export async function handlerCreateChirp(req: Request, res: Response) {
 	const profaneWords = ["kerfuffle", "sharbert", "fornax"];
 	const params: { body: string; userId: string } = req.body;
+
 	const token = getBearerToken(req);
 	const userId = await Promise.try(() =>
 		validateJWT(token, config.authToken),
@@ -166,6 +204,38 @@ export async function handlerGetChirpById(req: Request, res: Response) {
 		throw new NotFoundError(`couldn't find chirp with id ${chirpId}`);
 	}
 	res.send(result);
+}
+
+export async function handlerDeleteChirpById(req: Request, res: Response) {
+	const { chirpId } = req.params as { chirpId: string };
+
+	const token = getBearerToken(req);
+	const userId = await Promise.try(() =>
+		validateJWT(token, config.authToken),
+	).catch(() => {
+		throw new UnauthorizedError("only users can do that");
+	});
+
+	if (!chirpId) {
+		throw new NotFoundError("missing id");
+	}
+
+	const chirp = await getChirpById(chirpId);
+
+	if (!chirp) {
+		throw new NotFoundError(`Missing chirp with id ${chirpId}`);
+	}
+
+	if (chirp.userId !== userId) {
+		throw new ForbiddenError("only users can do that");
+	}
+
+	const result = await deleteChirpById(chirpId);
+	if (result === null) {
+		throw new NotFoundError("missing id");
+	}
+
+	res.status(204).send();
 }
 
 export function handlerHealthz(_req: Request, res: Response) {

@@ -1,7 +1,7 @@
 import express from "express";
 import { config } from "./config.js";
-import { BadRequestError, ForbiddenError, UnauthorizedError, } from "./errors.js";
-import { handlerCreateChirp, handlerCreateUser, handlerGetAllChirps, handlerGetChirpById, handlerHealthz, handlerLogin, handlerMetrics, handlerRefresh, handlerReset, handlerRevoke, } from "./handlers.js";
+import { BadRequestError, ForbiddenError, NotFoundError, UnauthorizedError, } from "./errors.js";
+import { handlerCreateChirp, handlerCreateUser, handlerDeleteChirpById, handlerGetAllChirps, handlerGetChirpById, handlerHealthz, handlerLogin, handlerMetrics, handlerRefresh, handlerReset, handlerRevoke, handleUpdateUser, } from "./handlers.js";
 const app = express();
 const port = 8080;
 app.use(express.static("./src/app"));
@@ -18,9 +18,11 @@ app.post("/api/login", (req, res, next) => Promise.resolve(handlerLogin(req, res
 app.post("/api/refresh", (req, res, next) => Promise.resolve(handlerRefresh(req, res)).catch(next));
 app.post("/api/revoke", (req, res, next) => Promise.resolve(handlerRevoke(req, res)).catch(next));
 app.post("/api/users", (req, res, next) => Promise.resolve(handlerCreateUser(req, res)).catch(next));
+app.put("/api/users", (req, res, next) => Promise.resolve(handleUpdateUser(req, res)).catch(next));
 app.get("/api/chirps", (req, res, next) => Promise.resolve(handlerGetAllChirps(req, res)).catch(next));
-app.get("/api/chirps/:chirpId", (req, res, next) => Promise.resolve(handlerGetChirpById(req, res)).catch(next));
 app.post("/api/chirps", (req, res, next) => Promise.resolve(handlerCreateChirp(req, res)).catch(next));
+app.get("/api/chirps/:chirpId", (req, res, next) => Promise.resolve(handlerGetChirpById(req, res)).catch(next));
+app.delete("/api/chirps/:chirpId", (req, res, next) => Promise.resolve(handlerDeleteChirpById(req, res)).catch(next));
 // =============
 // ==== APP ====
 // =============
@@ -55,6 +57,9 @@ function errorHandler(err, _req, res, _next) {
     }
     else if (err instanceof ForbiddenError) {
         res.status(403).json({ error: err.message });
+    }
+    else if (err instanceof NotFoundError) {
+        res.status(404).json({ error: err.message });
     }
     else {
         console.error("Uh oh, spaghetti-o", err);
