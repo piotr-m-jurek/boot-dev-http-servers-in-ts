@@ -9,6 +9,9 @@ export const users = pgTable("users", {
 		.defaultNow()
 		.$onUpdate(() => new Date()),
 	email: varchar("email", { length: 256 }).unique().notNull(),
+	hashedPassword: varchar("hashed_password", { length: 256 })
+		.notNull()
+		.default("unset"),
 });
 export type NewUser = typeof users.$inferInsert;
 
@@ -27,11 +30,33 @@ export const chirps = pgTable("chirps", {
 
 export type NewChirp = typeof chirps.$inferInsert;
 
-export const relations = defineRelations({ users, chirps }, (r) => ({
-	users: {
-		chirps: r.one.chirps({
-			from: r.users.id,
-			to: r.chirps.userId,
-		}),
-	},
-}));
+export const refreshTokens = pgTable("refresh_tokens", {
+	token: varchar("token", { length: 256 }).primaryKey(),
+	createdAt: timestamp("created_at").notNull().defaultNow(),
+	updatedAt: timestamp("updated_at")
+		.notNull()
+		.defaultNow()
+		.$onUpdate(() => new Date()),
+	userId: uuid("user_id")
+		.references(() => users.id, { onDelete: "cascade" })
+		.notNull(),
+	expiresAt: timestamp("expires_at").notNull().defaultNow(),
+	revokedAt: timestamp("revoked_at"),
+});
+export type RefreshToken = typeof refreshTokens.$inferSelect;
+
+export const relations = defineRelations(
+	{ users, chirps, refreshTokens },
+	(r) => ({
+		users: {
+			chirps: r.one.chirps({
+				from: r.users.id,
+				to: r.chirps.userId,
+			}),
+			refreshTokens: r.one.refreshTokens({
+				from: r.users.id,
+				to: r.refreshTokens.userId,
+			}),
+		},
+	}),
+);

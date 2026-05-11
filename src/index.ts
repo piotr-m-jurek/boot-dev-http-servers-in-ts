@@ -4,16 +4,22 @@ import express, {
 	type Response,
 } from "express";
 import { config } from "./config.js";
-import { BadRequestError, ForbiddenError } from "./errors.js";
+import {
+	BadRequestError,
+	ForbiddenError,
+	UnauthorizedError,
+} from "./errors.js";
 import {
 	handlerCreateChirp,
 	handlerCreateUser,
 	handlerGetAllChirps,
 	handlerGetChirpById,
 	handlerHealthz,
+	handlerLogin,
 	handlerMetrics,
+	handlerRefresh,
 	handlerReset,
-	handlerValidateChirp,
+	handlerRevoke,
 } from "./handlers.js";
 
 const app = express();
@@ -36,8 +42,16 @@ app.get("/admin/metrics", handlerMetrics);
 // ==== API ====
 // =============
 
-app.post("/api/validate_chirp", (req, res, next) =>
-	Promise.resolve(handlerValidateChirp(req, res)).catch(next),
+app.post("/api/login", (req, res, next) =>
+	Promise.resolve(handlerLogin(req, res)).catch(next),
+);
+
+app.post("/api/refresh", (req, res, next) =>
+	Promise.resolve(handlerRefresh(req, res)).catch(next),
+);
+
+app.post("/api/revoke", (req, res, next) =>
+	Promise.resolve(handlerRevoke(req, res)).catch(next),
 );
 
 app.post("/api/users", (req, res, next) =>
@@ -104,6 +118,8 @@ function errorHandler(
 ) {
 	if (err instanceof BadRequestError) {
 		res.status(400).json({ error: err.message });
+	} else if (err instanceof UnauthorizedError) {
+		res.status(401).json({ error: err.message });
 	} else if (err instanceof ForbiddenError) {
 		res.status(403).json({ error: err.message });
 	} else {

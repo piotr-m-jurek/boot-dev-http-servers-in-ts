@@ -1,4 +1,9 @@
-import { type NewUser, users } from "../../schema.js";
+import { eq } from "drizzle-orm";
+import {
+	type NewUser,
+	type RefreshToken,
+	users,
+} from "../../schema.js";
 import { db } from "../index.js";
 
 export async function createUser(user: NewUser) {
@@ -12,4 +17,26 @@ export async function createUser(user: NewUser) {
 
 export async function deleteUsers() {
 	await db.delete(users);
+}
+
+export async function getUserByEmail(email: string) {
+	const results = await db.select().from(users).where(eq(users.email, email));
+	if (!results.length) {
+		return null;
+	}
+
+	return results[0];
+}
+
+export async function getUserFromRefreshToken(refreshToken: RefreshToken) {
+	const results = await db
+		.select()
+		.from(users)
+		.where(eq(users.id, refreshToken.userId));
+
+	if (!results.length) {
+		return null;
+	}
+
+	return results[0];
 }

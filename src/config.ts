@@ -15,15 +15,15 @@ type APIConfig = {
 	fileserverHits: number;
 	db: DBConfig;
 	platform: string;
+	authToken: string;
 };
 
 export const config: APIConfig = {
 	fileserverHits: 0,
 	platform: envOrThrow("PLATFORM"),
 	db: { url: envOrThrow("DB_URL"), migrationConfig },
+	authToken: envOrThrow("AUTH_TOKEN"),
 };
-
-// HELPERS
 
 function envOrThrow(key: string) {
 	const raw = process.env[key];

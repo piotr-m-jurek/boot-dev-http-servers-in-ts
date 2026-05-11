@@ -6,8 +6,8 @@ export const config = {
     fileserverHits: 0,
     platform: envOrThrow("PLATFORM"),
     db: { url: envOrThrow("DB_URL"), migrationConfig },
+    authToken: envOrThrow("AUTH_TOKEN"),
 };
-// HELPERS
 function envOrThrow(key) {
     const raw = process.env[key];
     if (!raw) {
