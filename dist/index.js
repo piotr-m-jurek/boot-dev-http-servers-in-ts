@@ -1,7 +1,7 @@
 import express from "express";
 import { config } from "./config.js";
 import { BadRequestError, ForbiddenError, NotFoundError, UnauthorizedError, } from "./errors.js";
-import { handlerCreateChirp, handlerCreateUser, handlerDeleteChirpById, handlerGetAllChirps, handlerGetChirpById, handlerHealthz, handlerLogin, handlerMetrics, handlerRefresh, handlerReset, handlerRevoke, handleUpdateUser, } from "./handlers.js";
+import { handlerCreateChirp, handlerCreateUser, handlerDeleteChirpById, handlerGetAllChirps, handlerGetChirpById, handlerHealthz, handlerLogin, handlerMetrics, handlerRefresh, handlerReset, handlerRevoke, handlerUpgradeUser, handleUpdateUser, } from "./handlers.js";
 const app = express();
 const port = 8080;
 app.use(express.static("./src/app"));
@@ -23,6 +23,11 @@ app.get("/api/chirps", (req, res, next) => Promise.resolve(handlerGetAllChirps(r
 app.post("/api/chirps", (req, res, next) => Promise.resolve(handlerCreateChirp(req, res)).catch(next));
 app.get("/api/chirps/:chirpId", (req, res, next) => Promise.resolve(handlerGetChirpById(req, res)).catch(next));
 app.delete("/api/chirps/:chirpId", (req, res, next) => Promise.resolve(handlerDeleteChirpById(req, res)).catch(next));
+// ==================
+// ==== WEBHOOKS ====
+// ==================
+// POST /api/polka/webhooks
+app.post("/api/polka/webhooks", (req, res, next) => Promise.resolve(handlerUpgradeUser(req, res)).catch(next));
 // =============
 // ==== APP ====
 // =============

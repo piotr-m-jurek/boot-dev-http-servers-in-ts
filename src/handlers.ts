@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import {
 	checkPasswordHash,
+	getApiKey,
 	getBearerToken,
 	hashPassword,
 	makeJWT,
@@ -13,6 +14,7 @@ import {
 	deleteChirpById,
 	getAllChirps,
 	getChirpById,
+	getChirpsByAuthorId,
 } from "./db/queries/chirp.js";
 import {
 	createRefreshToken,
@@ -25,6 +27,7 @@ import {
 	getUserByEmail,
 	getUserFromRefreshToken,
 	updateUser,
+	updateUserRed,
 } from "./db/queries/user.js";
 import {
 	BadRequestError,
@@ -32,13 +35,13 @@ import {
 	NotFoundError,
 	UnauthorizedError,
 } from "./errors.js";
-import type { NewUser } from "./schema.js";
+import type { User } from "./schema.js";
 
 const oneHourInSeconds = 60 * 60;
 const sixtyDaysInSecods = 60 * 24 * 60 * 60;
 
-type SafeCreateUserResponse = Omit<NewUser, "hashedPassword">;
-type SafeLoginUserResponse = Omit<NewUser, "hashedPassword"> & {
+type SafeCreateUserResponse = Omit<User, "hashedPassword">;
+type SafeLoginUserResponse = Omit<User, "hashedPassword"> & {
 	token: string;
 	refreshToken: string;
 };
@@ -77,6 +80,7 @@ export async function handlerLogin(req: Request, res: Response) {
 		updatedAt: dbUser.updatedAt,
 		token: accessToken,
 		refreshToken: storedRefreshToken.token,
+		isChirpyRed: dbUser.isChirpyRed,
 	} satisfies SafeLoginUserResponse);
 }
 
@@ -127,6 +131,7 @@ export async function handlerCreateUser(req: Request, res: Response) {
 		createdAt: result.createdAt,
 		id: result.id,
 		updatedAt: result.updatedAt,
+		isChirpyRed: result.isChirpyRed,
 	} satisfies SafeCreateUserResponse);
 }
 
@@ -158,7 +163,29 @@ export async function handleUpdateUser(req: Request, res: Response) {
 		id: user.id,
 		createdAt: user.createdAt,
 		updatedAt: user.updatedAt,
+		isChirpyRed: user.isChirpyRed,
 	} satisfies SafeCreateUserResponse);
+}
+
+export async function handlerUpgradeUser(req: Request, res: Response) {
+	const body = req.body as { event: string; data: { userId: string } };
+	if (body.event !== "user.upgraded") {
+		res.status(204).send();
+		return;
+	}
+
+	const token = getApiKey(req);
+
+	if (token !== config.polkaKey) {
+		throw new UnauthorizedError("Request auth key not matching with config");
+	}
+
+	const result = await updateUserRed(body.data.userId, true);
+	if (!result) {
+		throw new NotFoundError("user not found in db");
+	}
+
+	res.status(204).send();
 }
 
 export async function handlerCreateChirp(req: Request, res: Response) {
@@ -188,8 +215,14 @@ export async function handlerCreateChirp(req: Request, res: Response) {
 	res.status(201).send(resp);
 }
 
-export async function handlerGetAllChirps(_req: Request, res: Response) {
-	const result = await getAllChirps();
+export async function handlerGetAllChirps(req: Request, res: Response) {
+	const ascending = req.query.sort === "asc" ? true : req.query.sort !== "desc";
+	const authorId =
+		req.query.authorId && typeof req.query.authorId === "string"
+			? req.query.authorId
+			: undefined;
+
+	const result = await getAllChirps({ ascending: ascending, authorId });
 	res.send(result);
 }
 

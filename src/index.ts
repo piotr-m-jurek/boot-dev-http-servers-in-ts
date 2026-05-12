@@ -22,6 +22,7 @@ import {
 	handlerRefresh,
 	handlerReset,
 	handlerRevoke,
+	handlerUpgradeUser,
 	handleUpdateUser,
 } from "./handlers.js";
 
@@ -79,6 +80,15 @@ app.get("/api/chirps/:chirpId", (req, res, next) =>
 
 app.delete("/api/chirps/:chirpId", (req, res, next) =>
 	Promise.resolve(handlerDeleteChirpById(req, res)).catch(next),
+);
+
+// ==================
+// ==== WEBHOOKS ====
+// ==================
+
+// POST /api/polka/webhooks
+app.post("/api/polka/webhooks", (req, res, next) =>
+	Promise.resolve(handlerUpgradeUser(req, res)).catch(next),
 );
 
 // =============

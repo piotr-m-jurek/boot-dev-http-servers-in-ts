@@ -16,6 +16,7 @@ type APIConfig = {
 	db: DBConfig;
 	platform: string;
 	authToken: string;
+	polkaKey: string;
 };
 
 export const config: APIConfig = {
@@ -23,6 +24,7 @@ export const config: APIConfig = {
 	platform: envOrThrow("PLATFORM"),
 	db: { url: envOrThrow("DB_URL"), migrationConfig },
 	authToken: envOrThrow("AUTH_TOKEN"),
+	polkaKey: envOrThrow("POLKA_KEY"),
 };
 
 function envOrThrow(key: string) {

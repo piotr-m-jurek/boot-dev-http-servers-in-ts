@@ -59,3 +59,19 @@ export function getBearerToken(req: Request) {
 export function makeRefreshToken() {
 	return crypto.randomBytes(32).toString("hex");
 }
+
+export function getApiKey(req: Request) {
+	const rawToken = req.get("Authorization");
+	console.log({ rawToken });
+
+	if (!rawToken) {
+		throw new UnauthorizedError("Authorization header missing in request");
+	}
+	const [, value] = rawToken.split(" ");
+	console.log({ value });
+	if (!value) {
+		throw new UnauthorizedError("Token value missing");
+	}
+
+	return value;
+}

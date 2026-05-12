@@ -28,6 +28,20 @@ export async function updateUser(
 	return results[0];
 }
 
+export async function updateUserRed(userId: string, isChirpyRed: boolean) {
+	const results = await db
+		.update(users)
+		.set({ isChirpyRed })
+		.where(eq(users.id, userId))
+		.returning();
+
+	if (!results.length) {
+		return null;
+	}
+
+	return results[0];
+}
+
 export async function deleteUsers() {
 	await db.delete(users);
 }
